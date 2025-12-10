@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Noise-driven Mutation Simulator</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- p5.js library -->
+    <script src="https://cdn.jsdelivr.net/npm/p5@1.11.11/lib/p5.min.js"></script>
+</head>
+<body>
+    <!-- Left Sidebar - Activity Log -->
+    <aside id="left-sidebar">
+        <div id="activity-log">
+            <h4>📜 Лог подій</h4>
+            <div id="log-container">
+                <div id="log-entries"></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Right Sidebar Panel -->
+    <aside id="sidebar">
+        <div id="controls">
+            <h3>🧬 Керування</h3>
+            
+            <div class="control-group">
+                <label for="simSpeed">Швидкість: <span id="simSpeedValue">1.0x</span></label>
+                <input type="range" id="simSpeed" min="1" max="100" value="10" step="1">
+            </div>
+            
+            <div class="control-group buttons-row">
+                <button id="pauseBtn">⏸️ Пауза</button>
+                <button id="resetBtn">🔄 Рестарт</button>
+            </div>
+            
+            <div class="control-group buttons-row">
+                <button id="openSettings">⚙️ Налаштування</button>
+                <button id="openFamilyTree">🌳 Родовід</button>
+            </div>
+            
+            <hr>
+            
+            <div class="stats">
+                <h4>👥 Юніти</h4>
+                <p>🔢 Кількість: <span id="unitCount">0</span></p>
+                
+                <!-- Гендерний бар -->
+                <div class="gender-bar-label">
+                    <span>♂️ <span id="maleCount">0</span></span>
+                    <span><span id="femaleCount">0</span> ♀️</span>
+                </div>
+                <div class="gender-bar">
+                    <div class="gender-bar-male" id="genderBarMale" style="width: 50%"></div>
+                    <div class="gender-bar-female" id="genderBarFemale" style="width: 50%"></div>
+                </div>
+                
+                <!-- Прогрес-бар життя -->
+                <p>💀 Середнє життя:</p>
+                <div class="progress-bar">
+                    <div class="progress-bar-fill health" id="lifespanBar" style="width: 100%"></div>
+                </div>
+                
+                <p>📊 Енергія: <span id="avgEnergy">0</span> | 🍖 Голод: <span id="avgHunger">0</span></p>
+                <p>🏆 Покоління: <span id="maxGeneration">0</span> | 🧠 Інтелект: <span id="avgIntelligence">0</span>%</p>
+                <p>🦠 Інфіковано: <span id="infectedCount">0</span> | ⚔️ Зі зброєю: <span id="armedCount">0</span></p>
+                
+                <h4>🌿 Природа</h4>
+                <p>🌱 Рослин: <span id="plantCount">0</span> | 🌳 Дерев: <span id="treeCount">0</span></p>
+                <p>🐾 Тварин: <span id="animalCount">0</span></p>
+                
+                <h4>⏱️ Симуляція</h4>
+                <p>Кадр: <span id="frameCount">0</span></p>
+            </div>
+        </div>
+    </aside>
+    
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3>⚙️ Налаштування симуляції</h3>
+                <button class="modal-close" id="closeSettings">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-grid">
+                    <!-- Ліва колонка -->
+                    <div class="settings-column">
+                        <h4>🎮 Гра</h4>
+                        
+                        <div class="setting-item">
+                            <label for="initialUnits">Початкових юнітів:</label>
+                            <div class="setting-input">
+                                <input type="range" id="initialUnits" min="2" max="500" value="12" step="1">
+                                <input type="number" id="initialUnitsNum" min="2" max="500" value="12" class="num-input">
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <label for="maxPopulation">Макс. популяція:</label>
+                            <div class="setting-input">
+                                <input type="range" id="maxPopulation" min="20" max="1000" value="200" step="10">
+                                <input type="number" id="maxPopulationNum" min="20" max="1000" value="200" class="num-input">
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <label for="boundaryPadding">Відступ від меж:</label>
+                            <div class="setting-input">
+                                <input type="range" id="boundaryPadding" min="0" max="200" value="80" step="5">
+                                <input type="number" id="boundaryPaddingNum" min="0" max="200" value="80" class="num-input">
+                                <span class="unit">px</span>
+                            </div>
+                        </div>
+                        
+                        <h4>🧬 Еволюція</h4>
+                        
+                        <div class="setting-item">
+                            <label for="mutationStrength">Сила мутації:</label>
+                            <div class="setting-input">
+                                <input type="range" id="mutationStrength" min="0" max="100" value="15" step="1">
+                                <input type="number" id="mutationStrengthNum" min="0" max="100" value="15" class="num-input">
+                                <span class="unit">%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <label for="reproCost">Ціна розмноження:</label>
+                            <div class="setting-input">
+                                <input type="range" id="reproCost" min="5" max="200" value="45" step="5">
+                                <input type="number" id="reproCostNum" min="5" max="200" value="45" class="num-input">
+                                <span class="unit">⚡</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Права колонка -->
+                    <div class="settings-column">
+                        <h4>🌿 Природа</h4>
+                        
+                        <div class="setting-item">
+                            <label for="maxPlants">Макс. рослин:</label>
+                            <div class="setting-input">
+                                <input type="range" id="maxPlants" min="10" max="200" value="50" step="5">
+                                <input type="number" id="maxPlantsNum" min="10" max="200" value="50" class="num-input">
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <label for="maxAnimals">Макс. тварин:</label>
+                            <div class="setting-input">
+                                <input type="range" id="maxAnimals" min="5" max="100" value="30" step="5">
+                                <input type="number" id="maxAnimalsNum" min="5" max="100" value="30" class="num-input">
+                            </div>
+                        </div>
+                        
+                        <div class="setting-item">
+                            <label for="maxTrees">Макс. дерев:</label>
+                            <div class="setting-input">
+                                <input type="range" id="maxTrees" min="5" max="50" value="20" step="1">
+                                <input type="number" id="maxTreesNum" min="5" max="50" value="20" class="num-input">
+                            </div>
+                        </div>
+                        
+                        <h4>🗺️ Відображення</h4>
+                        
+                        <div class="setting-item checkbox-item">
+                            <label>
+                                <input type="checkbox" id="showTerrainCheck" checked>
+                                Показувати рельєф
+                            </label>
+                        </div>
+                        
+                        <h4>💾 Дані</h4>
+                        
+                        <div class="setting-item buttons-row">
+                            <button id="exportBtn" class="btn-secondary">💾 Експорт</button>
+                            <button id="importBtn" class="btn-secondary">📂 Імпорт</button>
+                        </div>
+                        <input type="file" id="importFile" accept=".json" class="hidden-input">
+                    </div>
+                </div>
+                
+                <div class="modal-footer">
+                    <button id="applySettings" class="btn-primary">✅ Застосувати</button>
+                    <button id="resetSettings" class="btn-secondary">🔄 Скинути</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Family Tree Modal -->
+    <div id="familyTreeModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🌳 Родовідне дерево</h3>
+                <button class="modal-close" id="closeFamilyTree">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="familyTreeControls">
+                    <select id="unitSelector" title="Оберіть юніта для перегляду родоводу">
+                        <option value="">-- Оберіть юніта --</option>
+                    </select>
+                    <button id="refreshUnitList">🔄 Оновити список</button>
+                </div>
+                <div id="familyTreeContainer">
+                    <div id="selectedUnitInfo"></div>
+                    <div id="familyTreeGraph"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main canvas will be inserted here by p5.js -->
+    <main id="canvas-container"></main>
+    
+    <!-- Modules -->
+    <script type="module" src="sketch.js"></script>
+</body>
+</html>
